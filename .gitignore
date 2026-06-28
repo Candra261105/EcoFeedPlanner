@@ -1,0 +1,36 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+auth.json
+
+# Dependencies
+node_modules/
+vendor/
+.pub-cache/
+.pub/
+
+# Build outputs
+build/
+public/build/
+.dart_tool/
+.flutter-plugins-dependencies
+coverage/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# Laravel runtime
+storage/*.key
+storage/pail/
+public/storage/
+public/hot
+*.sqlite-journal
+
+# Flutter generated symbols
+app.*.symbols
+app.*.map.json
