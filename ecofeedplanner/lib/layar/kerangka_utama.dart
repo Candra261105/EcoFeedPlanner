@@ -6,7 +6,6 @@ import '../penyedia/penyedia_bahan.dart';
 import '../penyedia/penyedia_kolam.dart';
 import '../penyedia/penyedia_pertumbuhan.dart';
 import '../penyedia/penyedia_simulasi.dart';
-import 'bahan/layar_daftar_bahan.dart';
 import 'beranda/layar_beranda.dart';
 import 'cuaca/layar_cuaca_kolam.dart';
 import 'kalkulator/layar_kalkulator_pakan.dart';
@@ -65,7 +64,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           });
         },
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Dashboard'),
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Beranda'),
           NavigationDestination(icon: Icon(Icons.water_drop_outlined), label: 'Kolam'),
           NavigationDestination(icon: Icon(Icons.calculate_outlined), label: 'Kalkulator'),
           NavigationDestination(icon: Icon(Icons.splitscreen_outlined), label: 'Simulasi'),
@@ -73,19 +72,6 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profil'),
         ],
       ),
-      floatingActionButton: _index == 0
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const MaterialListScreen(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.inventory_2_outlined),
-              label: const Text('Bahan'),
-            )
-          : null,
     );
   }
 }

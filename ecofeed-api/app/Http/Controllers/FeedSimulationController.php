@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FeedSimulation;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class FeedSimulationController extends Controller
 {
@@ -21,7 +22,7 @@ class FeedSimulationController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'pond_id' => 'required|exists:ponds,id',
+            'pond_id' => ['required', 'integer', Rule::exists('ponds', 'id')->where('user_id', $request->user()->id)],
             'pond_name' => 'required|string|max:255',
             'formula_id' => 'required|integer',
             'formula_name' => 'required|string|max:255',

@@ -34,3 +34,6 @@ public/hot
 # Flutter generated symbols
 app.*.symbols
 app.*.map.json
+
+# Tooling lokal
+.serena/

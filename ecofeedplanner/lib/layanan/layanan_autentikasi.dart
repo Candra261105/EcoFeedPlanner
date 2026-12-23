@@ -1,4 +1,5 @@
 import '../model/model_pengguna_aplikasi.dart';
+import 'layanan_api.dart';
 import 'penyimpanan_data_lokal.dart';
 
 class AuthResult {
@@ -10,111 +11,87 @@ class AuthResult {
 }
 
 class LayananAutentikasi {
-  static const String _authUsersKey = 'ecofeed_auth_users';
-  static const String _currentUserKey = 'ecofeed_current_user';
-  static const String _tokenKey = 'ecofeed_token';
+  LayananAutentikasi({LayananApi? api}) : _api = api ?? LayananApi();
+
+  final LayananApi _api;
+  static ModelPenggunaAplikasi? _currentUser;
+
+  /// Menghapus sisa penyimpanan autentikasi lokal versi lama yang memuat kata sandi.
+  Future<void> _purgeLegacyCredentials() async {
+    for (final key in [
+      'ecofeed_auth_users',
+      'ecofeed_current_user',
+      'ecofeed_api_token',
+    ]) {
+      await PenyimpananDataLokal.instance.remove(key);
+    }
+  }
 
   Future<ModelPenggunaAplikasi?> getCurrentUser() async {
-    final data = await PenyimpananDataLokal.instance.readJsonMap(_currentUserKey);
-    if (data == null) return null;
-    return ModelPenggunaAplikasi.fromJson(data);
+    await _purgeLegacyCredentials();
+    if (await _api.getToken() == null) return null;
+    try {
+      final response = await _api.handleResponse(await _api.get('user'));
+      final data = response['data'] as Map<String, dynamic>;
+      _currentUser = ModelPenggunaAplikasi.fromJson(data);
+      return _currentUser;
+    } catch (_) {
+      _currentUser = null;
+      return null;
+    }
   }
 
-  Future<String?> getToken() async {
-    final token = await PenyimpananDataLokal.instance.readJsonMap(_tokenKey);
-    return token?['value']?.toString();
-  }
+  Future<String?> getToken() => _api.getToken();
 
-  Future<AuthResult> signIn(String email, String password) async {
-    final records = await PenyimpananDataLokal.instance.readJsonList(_authUsersKey);
-    final match = records.cast<Map<String, dynamic>>().where((record) {
-      return record['email']?.toString().toLowerCase() == email.toLowerCase() &&
-          record['password']?.toString() == password;
-    }).toList();
-
-    if (match.isEmpty) {
-      return const AuthResult(
+  Future<AuthResult> _authenticate(
+      String path, Map<String, dynamic> credentials) async {
+    await _purgeLegacyCredentials();
+    try {
+      final response =
+          await _api.handleResponse(await _api.post(path, credentials));
+      final data = response['data'] as Map<String, dynamic>;
+      final user =
+          ModelPenggunaAplikasi.fromJson(data['user'] as Map<String, dynamic>);
+      await _api.saveToken(data['token'] as String);
+      _currentUser = user;
+      return AuthResult(success: true, user: user);
+    } on Exception catch (error) {
+      final message = error.toString().replaceFirst('Exception: ', '');
+      return AuthResult(
         success: false,
-        error: 'Email atau password salah',
+        error: message.isEmpty
+            ? 'Tidak dapat terhubung ke server. Coba lagi.'
+            : message,
       );
     }
-
-    final user = ModelPenggunaAplikasi.fromJson(match.first['user'] as Map<String, dynamic>);
-    await PenyimpananDataLokal.instance.writeJsonMap(_currentUserKey, user.toJson());
-    await PenyimpananDataLokal.instance.writeJsonMap(_tokenKey, {
-      'value': 'local-${user.id}-${DateTime.now().millisecondsSinceEpoch}',
-    });
-
-    return AuthResult(success: true, user: user);
   }
 
-  Future<AuthResult> register(
-    String email,
-    String password,
-    String name,
-  ) async {
-    final records = await PenyimpananDataLokal.instance.readJsonList(_authUsersKey);
-    final exists = records.any((record) =>
-        record['email']?.toString().toLowerCase() == email.toLowerCase());
+  Future<AuthResult> signIn(String email, String password) =>
+      _authenticate('login', {'email': email.trim(), 'password': password});
 
-    if (exists) {
-      return const AuthResult(
-        success: false,
-        error: 'Email sudah terdaftar',
-      );
-    }
-
-    final user = ModelPenggunaAplikasi(
-      id: DateTime.now().millisecondsSinceEpoch,
-      name: name,
-      email: email,
-      createdAt: DateTime.now(),
-    );
-
-    records.add({
-      'email': email,
-      'password': password,
-      'user': user.toJson(),
-    });
-
-    await PenyimpananDataLokal.instance.writeJsonList(_authUsersKey, records);
-    await PenyimpananDataLokal.instance.writeJsonMap(_currentUserKey, user.toJson());
-    await PenyimpananDataLokal.instance.writeJsonMap(_tokenKey, {
-      'value': 'local-${user.id}-${DateTime.now().millisecondsSinceEpoch}',
-    });
-
-    return AuthResult(success: true, user: user);
-  }
+  Future<AuthResult> register(String email, String password, String name) =>
+      _authenticate('register', {
+        'email': email.trim(),
+        'password': password,
+        'name': name.trim(),
+      });
 
   Future<void> signOut() async {
-    await PenyimpananDataLokal.instance.remove(_currentUserKey);
-    await PenyimpananDataLokal.instance.remove(_tokenKey);
+    // Bila pencabutan token di server gagal, pesan galat diteruskan ke pemanggil
+    // agar pengguna tidak mengira sesi sudah berakhir.
+    await _api.handleResponse(await _api.post('logout', {}));
+    await _api.deleteToken();
+    _currentUser = null;
+    await _purgeLegacyCredentials();
   }
 
   Future<ModelPenggunaAplikasi?> updateFotoProfil(String pathFotoProfil) async {
-    final current = await getCurrentUser();
-    if (current == null) return null;
-
-    final updated = current.copyWith(pathFotoProfil: pathFotoProfil);
-    final records = await PenyimpananDataLokal.instance.readJsonList(_authUsersKey);
-    for (var i = 0; i < records.length; i++) {
-      if (records[i]['email']?.toString().toLowerCase() == updated.email.toLowerCase()) {
-        records[i] = {
-          ...records[i],
-          'user': updated.toJson(),
-        };
-        break;
-      }
-    }
-
-    await PenyimpananDataLokal.instance.writeJsonList(_authUsersKey, records);
-    await PenyimpananDataLokal.instance.writeJsonMap(_currentUserKey, updated.toJson());
-    return updated;
+    _currentUser = _currentUser?.copyWith(pathFotoProfil: pathFotoProfil);
+    return _currentUser;
   }
 
-  Future<bool> isAuthenticated() async {
-    return await getCurrentUser() != null;
-  }
+  Future<bool> isAuthenticated() async =>
+      await getToken() != null && _currentUser != null;
 }
 
 typedef AuthService = LayananAutentikasi;

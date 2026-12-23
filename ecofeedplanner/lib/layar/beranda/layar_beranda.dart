@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../komponen/kartu_beranda.dart';
 import '../../komponen/keadaan_kosong.dart';
+import '../../model/model_log_pertumbuhan.dart';
 import '../../model/model_simulasi_pakan.dart';
 import '../../penyedia/penyedia_autentikasi.dart';
 import '../../penyedia/penyedia_kolam.dart';
@@ -67,8 +68,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final totalSaving = latestByPond.values.fold<double>(0, (sum, item) => sum + item.dailySaving);
 
     final recentLogs = List.of(logs)..sort((a, b) => a.date.compareTo(b.date));
-    final chartLogs = recentLogs.length > 6 ? recentLogs.sublist(recentLogs.length - 6) : recentLogs;
+    final chartLogs = recentLogs;
     final chartSimulations = latestByPond.values.toList();
+    final chartPonds = <int, String>{};
+    for (final log in chartLogs) {
+      chartPonds.putIfAbsent(log.pondId, () => log.pondName);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -94,43 +99,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: LinearGradient(
-                    colors: [Colors.teal.shade700, Colors.green.shade600, Colors.blue.shade700],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: Row(
+                height: 172,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const Icon(Icons.water_drop, color: Colors.white, size: 34),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
+                    Image.asset('assets/images/kolam.jpg', fit: BoxFit.cover),
+                    const ColoredBox(color: Color(0x99173F35)),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
-                            'Pantau pakan lebih cepat',
-                            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                            'RINGKASAN HARI INI',
+                            style: TextStyle(
+                              color: Color(0xFFD8E8A6),
+                              fontSize: 10,
+                              letterSpacing: 2,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Kolam, bahan alternatif, simulasi, dan FCR tersaji dalam satu layar.',
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.88)),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '$totalPonds kolam • ${simulations.length} simulasi',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Perkiraan kebutuhan pakan ${totalDailyFeed.toStringAsFixed(1)} kg/hari.',
+                                style: const TextStyle(color: Color(0xFFE5EDDC), fontSize: 12),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -139,14 +155,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.08,
-                children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final lebar = constraints.maxWidth >= 900;
+                  return GridView.count(
+                    crossAxisCount: lebar ? 4 : 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: lebar ? 1.38 : 1.08,
+                    children: [
                   DashboardCard(
                     title: 'Total Kolam',
                     value: '$totalPonds',
@@ -178,7 +197,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: Colors.purple,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EfficiencyEvaluationScreen())),
                   ),
-                ],
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 22),
               const Text('Grafik Pertumbuhan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -194,7 +215,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: SizedBox(height: 250, child: LineChart(_growthChart(chartLogs))),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (chartPonds.length > 1) ...[
+                          Wrap(
+                            spacing: 16,
+                            runSpacing: 6,
+                            children: [
+                              for (final entry in chartPonds.entries)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: BoxDecoration(
+                                        color: _chartColors[chartPonds.keys.toList().indexOf(entry.key) % _chartColors.length],
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(entry.value, style: const TextStyle(fontSize: 12, color: Color(0xFF566357))),
+                                  ],
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        SizedBox(height: 230, child: LineChart(_growthChart(chartLogs))),
+                      ],
+                    ),
                   ),
                 ),
               const SizedBox(height: 20),
@@ -272,19 +323,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
               ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  LineChartData _growthChart(List logs) {
-    final spots = logs.asMap().entries.map((entry) => FlSpot(entry.key.toDouble(), (entry.value.averageWeight as num).toDouble())).toList();
+  static const _chartColors = [
+    Color(0xFF1E4D3E),
+    Color(0xFFB4532A),
+    Color(0xFF567047),
+    Color(0xFF8A6A2F),
+  ];
+
+  LineChartData _growthChart(List<ModelLogPertumbuhan> logs) {
+    final uniqueDates = <DateTime>{};
+    for (final log in logs) {
+      uniqueDates.add(DateTime(log.date.year, log.date.month, log.date.day));
+    }
+    final allDates = uniqueDates.toList()..sort();
+    final dates = allDates.length > 6 ? allDates.sublist(allDates.length - 6) : allDates;
+
+    final byPond = <int, List<ModelLogPertumbuhan>>{};
+    for (final log in logs) {
+      byPond.putIfAbsent(log.pondId, () => []).add(log);
+    }
+
+    var maxWeight = 0.0;
+    final lines = <LineChartBarData>[];
+    var colorIndex = 0;
+    for (final pondLogs in byPond.values) {
+      final spots = <FlSpot>[];
+      for (final log in pondLogs) {
+        final day = DateTime(log.date.year, log.date.month, log.date.day);
+        final index = dates.indexOf(day);
+        if (index < 0) continue;
+        final weight = log.averageWeight.toDouble();
+        if (weight > maxWeight) maxWeight = weight;
+        spots.add(FlSpot(index.toDouble(), weight));
+      }
+      if (spots.isEmpty) continue;
+      spots.sort((a, b) => a.x.compareTo(b.x));
+      lines.add(
+        LineChartBarData(
+          spots: spots,
+          isCurved: true,
+          preventCurveOverShooting: true,
+          barWidth: 3,
+          color: _chartColors[colorIndex % _chartColors.length],
+          dotData: const FlDotData(show: true),
+        ),
+      );
+      colorIndex++;
+    }
+
+    final maxY = maxWeight <= 0 ? 100.0 : (((maxWeight * 1.15) / 50).ceil() * 50).toDouble();
+    final yInterval = maxY <= 100 ? 25.0 : 50.0;
+    const labelStyle = TextStyle(fontSize: 10, color: Color(0xFF687366));
 
     return LineChartData(
-      gridData: const FlGridData(show: true),
-      borderData: FlBorderData(show: true),
+      minX: 0,
+      maxX: (dates.length - 1).clamp(1, 12).toDouble(),
+      minY: 0,
+      maxY: maxY,
+      gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: yInterval),
+      borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
         rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -292,29 +398,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 44,
-            getTitlesWidget: (value, meta) => Text('${value.toInt()}'),
+            interval: yInterval,
+            getTitlesWidget: (value, meta) => Text('${value.toInt()} g', style: labelStyle),
           ),
         ),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
+            reservedSize: 28,
+            interval: 1,
             getTitlesWidget: (value, meta) {
-              final index = value.toInt();
-              if (index < 0 || index >= logs.length) return const SizedBox.shrink();
-              return Text(DateFormat('dd/MM').format(logs[index].date), style: const TextStyle(fontSize: 10));
+              final index = value.round();
+              if ((value - index).abs() > 0.01 || index < 0 || index >= dates.length) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(DateFormat('dd/MM').format(dates[index]), style: labelStyle),
+              );
             },
           ),
         ),
       ),
-      lineBarsData: [
-        LineChartBarData(
-          spots: spots,
-          isCurved: true,
-          barWidth: 3,
-          color: Colors.green,
-          dotData: const FlDotData(show: true),
-        ),
-      ],
+      lineBarsData: lines,
     );
   }
 
@@ -372,8 +478,12 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ActionChip(
-      avatar: Icon(icon, size: 18),
+      avatar: Icon(icon, size: 17, color: const Color(0xFF1E4D3E)),
       label: Text(label),
+      labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF173F35)),
+      backgroundColor: const Color(0xFFFFFDF7),
+      side: const BorderSide(color: Color(0xFFDDD9CC)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       onPressed: onTap,
     );
   }

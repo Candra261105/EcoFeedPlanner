@@ -23,13 +23,9 @@ class KartuBeranda extends StatelessWidget {
     final card = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [color.withValues(alpha: 0.18), color.withValues(alpha: 0.06)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: color.withValues(alpha: 0.12)),
+        color: const Color(0xFFFFFDF7),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE1DDD0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,36 +33,33 @@ class KartuBeranda extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: color),
-              ),
+              Icon(icon, color: color, size: 22),
               if (onTap != null)
-                Icon(Icons.chevron_right, color: color.withValues(alpha: 0.7)),
+                const Icon(Icons.arrow_outward, color: Color(0xFF8A8F86), size: 18),
             ],
           ),
           const Spacer(),
           Text(
             title,
-            style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+            style: const TextStyle(color: Color(0xFF6B6F66), fontSize: 12, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Color(0xFF173F35),
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            style: const TextStyle(color: Color(0xFF7B7F76), fontSize: 11),
           ),
         ],
       ),
@@ -74,10 +67,13 @@ class KartuBeranda extends StatelessWidget {
 
     if (onTap == null) return card;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: card,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: card,
+      ),
     );
   }
 }

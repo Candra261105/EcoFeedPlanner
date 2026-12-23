@@ -39,34 +39,72 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
+          fontFamily: 'Jakarta',
           colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.teal,
-            primary: Colors.teal.shade700,
-            secondary: Colors.green.shade600,
+            seedColor: const Color(0xFF1E4D3E),
+            primary: const Color(0xFF1E4D3E),
+            secondary: const Color(0xFFB4532A),
+            surface: const Color(0xFFFFFDF7),
           ),
-          scaffoldBackgroundColor: const Color(0xFFF5FAF7),
-          appBarTheme: AppBarTheme(
+          scaffoldBackgroundColor: const Color(0xFFF4F1E8),
+          appBarTheme: const AppBarTheme(
             elevation: 0,
             centerTitle: false,
-            foregroundColor: Colors.white,
-            backgroundColor: Colors.teal.shade700,
+            foregroundColor: Color(0xFF173F35),
+            backgroundColor: Color(0xFFF4F1E8),
+            titleTextStyle: TextStyle(
+              fontFamily: 'Jakarta',
+              color: Color(0xFF173F35),
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           cardTheme: CardThemeData(
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: Color(0xFFE1DDD0)),
+            ),
+            color: const Color(0xFFFFFDF7),
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+            fillColor: const Color(0xFFFFFDF7),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFD5D2C6)),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: Colors.teal.shade700, width: 1.5),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF1E4D3E), width: 1.5),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF1E4D3E),
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1E4D3E),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          navigationBarTheme: const NavigationBarThemeData(
+            backgroundColor: Color(0xFFFFFDF7),
+            indicatorColor: Color(0xFFDCE8D2),
+            height: 68,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            labelTextStyle: WidgetStatePropertyAll(
+              TextStyle(fontFamily: 'Jakarta', fontSize: 10, fontWeight: FontWeight.w600),
             ),
           ),
         ),

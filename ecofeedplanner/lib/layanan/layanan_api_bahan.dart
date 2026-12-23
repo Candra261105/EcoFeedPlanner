@@ -1,8 +1,3 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../konfigurasi/konfigurasi_api.dart';
 import '../model/model_bahan_pakan.dart';
 
 class LayananApiBahan {
@@ -63,31 +58,8 @@ class LayananApiBahan {
     ),
   ];
 
-  Future<List<ModelBahanPakan>> fetchMaterials() async {
-    try {
-      final endpoint = KonfigurasiApi.materialsEndpoint;
-      if (endpoint.isNotEmpty) {
-        final response = await http.get(Uri.parse(endpoint)).timeout(KonfigurasiApi.timeout);
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          final decoded = jsonDecode(response.body);
-          if (decoded is List) {
-            return decoded
-                .map((item) => ModelBahanPakan.fromJson(Map<String, dynamic>.from(item as Map)))
-                .toList();
-          }
-          if (decoded is Map && decoded['data'] is List) {
-            return (decoded['data'] as List)
-                .map((item) => ModelBahanPakan.fromJson(Map<String, dynamic>.from(item as Map)))
-                .toList();
-          }
-        }
-      }
-    } catch (_) {
-      // Gunakan fallback lokal.
-    }
-
-    return List<ModelBahanPakan>.from(_fallbackMaterials);
-  }
+  Future<List<ModelBahanPakan>> fetchMaterials() async =>
+      List<ModelBahanPakan>.from(_fallbackMaterials);
 }
 
 typedef MaterialApiService = LayananApiBahan;

@@ -37,7 +37,16 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _logout(BuildContext context) async {
-    await context.read<AuthProvider>().signOut();
+    final messenger = ScaffoldMessenger.of(context);
+    final penyedia = context.read<AuthProvider>();
+    try {
+      await penyedia.signOut();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Logout belum berhasil. Periksa koneksi lalu coba lagi.')),
+      );
+      return;
+    }
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),

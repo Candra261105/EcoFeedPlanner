@@ -1,100 +1,85 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
-import 'penyimpanan_data_lokal.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LayananApi {
-  // Base URL - Ganti dengan URL Laravel Anda
-  static const String baseUrl = 'http://127.0.0.1:8000/api';
+  LayananApi({http.Client? client}) : _client = client ?? http.Client();
 
-  // Untuk emulator Android, gunakan: http://10.0.2.2:8000/api
-  // Untuk device fisik di jaringan yang sama: http://192.168.x.x:8000/api
-  // Untuk Laragon dengan virtual host: http://ecofeed-api.test/api
+  static const baseUrl = String.fromEnvironment(
+    'ALAMAT_API',
+    defaultValue: 'http://127.0.0.1:8000/api',
+  );
+  static const _tokenKey = 'ecofeed_token';
 
-  static const String _tokenKey = 'ecofeed_api_token';
+  final http.Client _client;
+  String? _token;
+  bool _tokenLoaded = false;
 
-  // Get token from secure storage
   Future<String?> getToken() async {
-    final data = await PenyimpananDataLokal.instance.readJsonMap(_tokenKey);
-    return data?['value']?.toString();
-  }
-
-  // Save token to secure storage
-  Future<void> saveToken(String token) async {
-    await PenyimpananDataLokal.instance.writeJsonMap(_tokenKey, {'value': token});
-  }
-
-  // Delete token from secure storage
-  Future<void> deleteToken() async {
-    await PenyimpananDataLokal.instance.remove(_tokenKey);
-  }
-
-  // GET request
-  Future<http.Response> get(String endpoint) async {
-    final token = await getToken();
-    final response = await http.get(
-      Uri.parse('$baseUrl/$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
-    );
-    return response;
-  }
-
-  // POST request
-  Future<http.Response> post(String endpoint, Map<String, dynamic> data) async {
-    final token = await getToken();
-    final response = await http.post(
-      Uri.parse('$baseUrl/$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode(data),
-    );
-    return response;
-  }
-
-  // PUT request
-  Future<http.Response> put(String endpoint, Map<String, dynamic> data) async {
-    final token = await getToken();
-    final response = await http.put(
-      Uri.parse('$baseUrl/$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode(data),
-    );
-    return response;
-  }
-
-  // DELETE request
-  Future<http.Response> delete(String endpoint) async {
-    final token = await getToken();
-    final response = await http.delete(
-      Uri.parse('$baseUrl/$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
-    );
-    return response;
-  }
-
-  // Handle API response
-  Map<String, dynamic> handleResponse(http.Response response) {
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return jsonDecode(response.body);
-    } else {
-      throw Exception('API Error: ${response.statusCode} - ${response.body}');
+    if (!_tokenLoaded) {
+      final prefs = await SharedPreferences.getInstance();
+      _token = prefs.getString(_tokenKey);
+      _tokenLoaded = true;
     }
+    return _token;
   }
+
+  Future<void> saveToken(String token) async {
+    _token = token;
+    _tokenLoaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+  }
+
+  Future<void> deleteToken() async {
+    _token = null;
+    _tokenLoaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+  }
+
+  Future<http.Response> _request(String method, String path,
+      [Map<String, dynamic>? data]) async {
+    final request = http.Request(method, Uri.parse('$baseUrl/$path'));
+    final token = await getToken();
+    request.headers.addAll({
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    });
+    if (data != null) request.body = jsonEncode(data);
+    return _client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 20));
+  }
+
+  Future<http.Response> get(String path) => _request('GET', path);
+  Future<http.Response> post(String path, Map<String, dynamic> data) =>
+      _request('POST', path, data);
+  Future<http.Response> put(String path, Map<String, dynamic> data) =>
+      _request('PUT', path, data);
+  Future<http.Response> delete(String path) => _request('DELETE', path);
+
+  Future<Map<String, dynamic>> handleResponse(http.Response response) async {
+    dynamic body;
+    try {
+      body = jsonDecode(response.body);
+    } on FormatException {
+      throw Exception('Respons server tidak valid. Coba lagi.');
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300 && body is Map) {
+      return Map<String, dynamic>.from(body);
+    }
+    if (response.statusCode == 401) await deleteToken();
+    final message = body is Map ? body['message'] : null;
+    throw Exception(response.statusCode >= 500
+        ? 'Layanan sedang bermasalah. Coba lagi.'
+        : message ?? 'Permintaan ditolak (${response.statusCode}).');
+  }
+
+  void close() => _client.close();
 }
 
 typedef ApiService = LayananApi;
