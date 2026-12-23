@@ -79,7 +79,7 @@ Dari folder masing-masing:
 
 ```bash
 # ecofeed-api
-php artisan test        # 10 tes, 42 assertion
+php artisan test        # 9 tes, 42 assertion
 ./vendor/bin/pint --test
 
 # ecofeedplanner
